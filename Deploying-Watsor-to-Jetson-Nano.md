@@ -1,5 +1,3 @@
-# Deploying Watsor to Jetson Nano
-
 [Jetson Nano](https://developer.nvidia.com/embedded/jetson-nano-developer-kit) is a small computer with GPU on board, where the infrastructure for running neural networks to detect objects is available out of the box, therefore the device is suitable for running Watsor.
 
 ## Installation
