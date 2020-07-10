@@ -9,11 +9,18 @@ sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     python3-pip \
     python3-venv \
     libjpeg-dev \
-    libgeos-dev \
-    ffmpeg
+    libgeos-dev
 ```
 
-2. Create Python virtual environment and activate it. The new environment will inherit the system modules, installed as part of JetPack.
+2. Install FFmpeg with accelerated decode. Nano’s GPU will be used for neural network inference, while video decoding will be performed through L4T Multimedia API on dedicated video decoder hardware freeing up the GPU.
+
+```bash
+echo "deb https://repo.download.nvidia.com/jetson/ffmpeg main main" |  sudo tee -a /etc/apt/sources.list
+sudo apt update
+sudo apt install ffmpeg
+```
+
+3. Create Python virtual environment and activate it. The new environment will inherit the system modules, installed as part of JetPack.
 
 ```bash
 python3 -m venv venv --system-site-packages
@@ -21,7 +28,7 @@ python3 -m venv venv --system-site-packages
 source venv/bin/activate
 ```
 
-3. Install Python tools.
+4. Install Python tools.
 
 ```bash
 python3 -m pip install --upgrade \
@@ -30,7 +37,7 @@ python3 -m pip install --upgrade \
     wheel
 ```
 
-4. Build and install plugin for GPU model.
+5. Build and install plugin for GPU model.
 
 ```bash
 git clone https://github.com/asmirnou/watsor.git \
@@ -41,7 +48,7 @@ git clone https://github.com/asmirnou/watsor.git \
     && rm -fr watsor
 ```
 
-5. Install application dependencies.
+6. Install application dependencies.
 
 ```bash
 export CPATH=$CPATH:/usr/local/cuda/targets/aarch64-linux/include
@@ -57,13 +64,13 @@ python -m pip install \
     https://dl.google.com/coral/python/tflite_runtime-2.1.0.post1-cp36-cp36m-linux_aarch64.whl
 ```
 
-6. Install Watsor.
+7. Install Watsor.
 ```bash
 python3 -m pip install --no-deps \
     watsor
 ```
 
-7. Download object detection models.
+8. Download object detection models.
 
 ```bash
 mkdir model \
@@ -79,7 +86,31 @@ mkdir model \
 
 ## Running
 
-Prepare [configuration](https://github.com/asmirnou/watsor#configuration) file, then run Watsor. The GPU supports Half precision (also known as FP16), we enable this mode at the first run to boost performance. 
+Prepare [configuration](https://github.com/asmirnou/watsor#configuration) file. When configuring FFmpeg decoder, enable hardware acceleration as follows:
+
+<details>
+<summary>H264</summary>
+
+```yaml
+- -c:v
+-  h264_nvv4l2dec
+- -i
+- ...
+```
+</details>
+
+<details>
+<summary>H265</summary>
+
+```yaml
+- -c:v
+-  hevc_nvv4l2dec
+- -i
+- ...
+```
+</details>
+
+The GPU supports Half precision (also known as FP16), we enable this mode at the first run to boost performance. 
 
 ```bash
 export TRT_FLOAT_PRECISION=16
