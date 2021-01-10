@@ -1,5 +1,7 @@
 [Jetson Nano](https://developer.nvidia.com/embedded/jetson-nano-developer-kit) is a small computer with GPU on board, where the infrastructure for running neural networks to detect objects is available out of the box, therefore the device is suitable for running Watsor.
 
+The guide below explains how to deploy it as Python module. [Docker image](https://hub.docker.com/r/smirnou/watsor.jetson) for Jetson devices is also available.
+
 ## Installation
 
 1. Install system dependencies.
@@ -8,19 +10,10 @@
 sudo apt-get update && sudo apt-get install -y --no-install-recommends \
     python3-pip \
     python3-venv \
-    libjpeg-dev \
-    libgeos-dev
+    libgeos-c1v5 libgeos-3.6.2
 ```
 
-2. Install FFmpeg with accelerated decode. Nano’s GPU will be used for neural network inference, while video decoding will be performed through L4T Multimedia API on dedicated video decoder hardware freeing up the GPU.
-
-```bash
-echo "deb https://repo.download.nvidia.com/jetson/ffmpeg main main" |  sudo tee -a /etc/apt/sources.list
-sudo apt update
-sudo apt install ffmpeg
-```
-
-3. Create Python virtual environment and activate it. The new environment will inherit the system modules, installed as part of JetPack.
+2. Create Python virtual environment and activate it. The new environment will inherit the system modules, installed as part of JetPack.
 
 ```bash
 python3 -m venv venv --system-site-packages
@@ -28,7 +21,7 @@ python3 -m venv venv --system-site-packages
 source venv/bin/activate
 ```
 
-4. Install Python tools.
+3. Install Python tools.
 
 ```bash
 python3 -m pip install --upgrade \
@@ -37,51 +30,41 @@ python3 -m pip install --upgrade \
     wheel
 ```
 
-5. Build and install plugin for GPU model.
-
-```bash
-git clone https://github.com/asmirnou/watsor.git \
-    && cd watsor \
-    && make plugin \
-    && sudo cp build/plugin/*.so /usr/lib \
-    && cd .. \
-    && rm -fr watsor
-```
-
-6. Install application dependencies.
+4. Install application dependencies.
 
 ```bash
 export CPATH=$CPATH:/usr/local/cuda/targets/aarch64-linux/include
 export LIBRARY_PATH=$LIBRARY_PATH:/usr/local/cuda/targets/aarch64-linux/lib
 
-python -m pip install \
-    Pillow \
+python3 -m pip install \
+    PyYaml \
     cerberus \
     shapely \
     werkzeug \
     paho-mqtt \
     pycuda \
-    https://dl.google.com/coral/python/tflite_runtime-2.1.0.post1-cp36-cp36m-linux_aarch64.whl
+    https://github.com/google-coral/pycoral/releases/download/release-frogfish/tflite_runtime-2.5.0-cp36-cp36m-linux_aarch64.whl
 ```
 
-7. Install Watsor.
+5. Install Watsor.
 ```bash
 python3 -m pip install --no-deps \
     watsor
 ```
 
-8. Download object detection models.
+6. Download object detection model.
 
 ```bash
 mkdir model \
-    && wget -q https://github.com/dusty-nv/jetson-inference/releases/download/model-mirror-190618/SSD-Mobilenet-v2.tar.gz -O model/gpu.tar.gz \
-    && tar -xf model/gpu.tar.gz -C model SSD-Mobilenet-v2/ssd_mobilenet_v2_coco.uff --strip-components 1 \
-    && mv model/ssd_mobilenet_v2_coco.uff model/gpu.uff \
-    && rm model/gpu.tar.gz \
-    && wget -q https://storage.googleapis.com/download.tensorflow.org/models/tflite/coco_ssd_mobilenet_v1_1.0_quant_2018_06_29.zip -O model/cpu.zip \
-    && unzip model/cpu.zip detect.tflite -d model \
-    && mv model/detect.tflite model/cpu.tflite \
-    && rm model/cpu.zip
+    && wget -q https://github.com/asmirnou/todus/raw/models/ssd_mobilenet_v2_coco_2018_03_29.uff -O model/gpu.uff
+```
+
+7. Install FFmpeg with accelerated decode. Nano’s GPU will be used for neural network inference, while video decoding will be performed through L4T Multimedia API on dedicated video decoder hardware freeing up the GPU.
+
+```bash
+echo "deb https://repo.download.nvidia.com/jetson/ffmpeg main main" |  sudo tee -a /etc/apt/sources.list
+sudo apt update
+sudo apt install ffmpeg
 ```
 
 ## Running
